@@ -13,7 +13,8 @@ public:
         STATUS = 0,
         WARNING = 1,
         ERROR = 2,
-        PROG_OUT = 3
+        PROG_OUT = 3,
+        NONE = 4
     };
 
     Router() {}

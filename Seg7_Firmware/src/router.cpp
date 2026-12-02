@@ -90,7 +90,8 @@ std::string Router::get_message_prefix(const BroadcastType type)
 
     case BroadcastType::PROG_OUT:
         return "PROGRAM_OUT: ";
-
+    case BroadcastType::NONE:
+        return "";
     default:
         return "";
     }

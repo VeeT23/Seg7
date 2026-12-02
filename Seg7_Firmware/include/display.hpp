@@ -16,8 +16,6 @@ public:
     explicit Display(uint16_t max_leds);
     ~Display();
 
-    // FastLED requires the data pin at compile time, so it is a template
-    // argument: display.begin<LED_PIN>();
     template <uint8_t DataPin>
     void begin()
     {

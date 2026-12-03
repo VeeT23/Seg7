@@ -1,8 +1,8 @@
-#include "sddb/header.hpp"
+#include "sddb/file/header.hpp"
 
 #include <stdexcept>
 #include <CRC32.h>
-#include "sddb/serial.hpp"
+#include "sddb/file/serial.hpp"
 
 using namespace sddb;
 

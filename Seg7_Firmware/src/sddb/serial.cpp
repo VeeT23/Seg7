@@ -1,4 +1,4 @@
-#include "sddb/serializer.hpp"
+#include "sddb/serial.hpp"
 
 #include <limits>
 #include <cstring>

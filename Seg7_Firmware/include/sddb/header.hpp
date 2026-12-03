@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <cstdint>
@@ -60,7 +59,7 @@ namespace sddb
     enum class DataType : uint8_t
     {
         BOOL = 0,   ///< Boolean data.
-        INT = 1,    ///< Integer data.
+        INT32 = 1,    ///< Integer data.
         FLOAT = 2,  ///< Floating-point data.
         STRING = 3  ///< String data.
     };

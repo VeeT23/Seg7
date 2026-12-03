@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 #include <CRC32.h>
-#include "sddb/serializer.hpp"
+#include "sddb/serial.hpp"
 
 using namespace sddb;
 

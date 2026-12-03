@@ -22,6 +22,20 @@ namespace
     }
 }
 
+DataWidth sddb::get_width_from_type(const DataType type)
+{
+    switch(type)
+    {
+        case DataType::BOOL:
+            return 1;
+        case DataType::INT32:
+        case DataType::FLOAT:
+            return 4;
+        case DataType::STRING:
+            return 64;
+    }
+}
+
 Record Record::read(
     const uint8_t *buffer,
     size_t size,

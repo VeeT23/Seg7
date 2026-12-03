@@ -8,6 +8,7 @@
 
 namespace sddb
 {
+    
     /**
      * @brief Represents the supported data types stored in a record.
      *
@@ -18,6 +19,15 @@ namespace sddb
      * - std::string
      */
     using RecordData = std::variant<bool, int32_t, float, std::string>;
+
+    /**
+     * @brief Gets the width of a datatype
+     * 
+     * @param type The datatype
+     * 
+     * @returns Width in bytes
+     */
+    DataWidth get_width_from_type(const DataType type); 
 
     /**
      * @brief Represents a key-value record.

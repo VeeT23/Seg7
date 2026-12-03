@@ -1,12 +1,26 @@
-
 #include "sddb/record.hpp"
 #include "sddb/serial.hpp"
 
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
+#include <CRC32.h>
 
 using namespace sddb;
+
+namespace
+{
+    constexpr size_t CHECKSUM_SIZE = sizeof(uint32_t);
+
+    uint32_t calculate_checksum(
+        const uint8_t *buffer,
+        size_t size)
+    {
+        CRC32 crc;
+        crc.update(buffer, size);
+        return crc.finalize();
+    }
+}
 
 Record Record::read(
     const uint8_t *buffer,
@@ -18,9 +32,24 @@ Record Record::read(
     const size_t key_size = static_cast<size_t>(k_width);
     const size_t data_size = static_cast<size_t>(d_width);
 
-    if (!buffer || size < key_size + data_size)
+    const size_t record_size = key_size + data_size;
+    const size_t total_size = record_size + CHECKSUM_SIZE;
+
+    if (!buffer || size < total_size)
         throw std::out_of_range("read_record: buffer too small");
 
+    // Read stored checksum.
+    const uint32_t stored_checksum =
+        serial::read_uint32(buffer + record_size, CHECKSUM_SIZE);
+
+    // Calculate checksum over key and data.
+    const uint32_t calculated_checksum =
+        calculate_checksum(buffer, record_size);
+
+    if (stored_checksum != calculated_checksum)
+        throw std::runtime_error("read_record: checksum mismatch");
+
+    // Read key.
     std::string key = serial::read_utf8(buffer, key_size);
 
     const uint8_t *value = buffer + key_size;
@@ -78,7 +107,10 @@ void Record::write(
     const size_t key_size = static_cast<size_t>(k_width);
     const size_t data_size = static_cast<size_t>(d_width);
 
-    if (!buffer || size < key_size + data_size)
+    const size_t record_size = key_size + data_size;
+    const size_t total_size = record_size + CHECKSUM_SIZE;
+
+    if (!buffer || size < total_size)
         throw std::out_of_range("write_record: buffer too small");
 
     // Write key.
@@ -86,7 +118,7 @@ void Record::write(
 
     uint8_t *value = buffer + key_size;
 
-    // Write value based on variant type.
+    // Write value.
     std::visit(
         [&](const auto &item)
         {
@@ -119,4 +151,14 @@ void Record::write(
             }
         },
         data);
+
+    // Calculate CRC32 over key and data.
+    const uint32_t checksum =
+        calculate_checksum(buffer, record_size);
+
+    // Append checksum.
+    serial::write_uint32(
+        buffer + record_size,
+        CHECKSUM_SIZE,
+        checksum);
 }

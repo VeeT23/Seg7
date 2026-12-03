@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <cstdint>
@@ -29,6 +28,7 @@ namespace sddb
      *
      * Records can be serialized into a byte buffer and reconstructed
      * from a serialized representation.
+     * Corruption detection is handled with a CRC32 checksum covering both key and value.
      */
     struct Record
     {
@@ -48,7 +48,7 @@ namespace sddb
          * @brief Deserializes a record from a byte buffer.
          *
          * Reads the key and value from the provided buffer using the
-         * specified key and data widths.
+         * specified key and data widths. Validates the checksum.
          *
          * The value type is determined by expected_type.
          *
@@ -64,6 +64,7 @@ namespace sddb
          *         to contain the record.
          * @throws std::invalid_argument If the data type is unsupported
          *         or the specified data width is invalid.
+         * @throws std::runtime_error If the checksum does not match.
          */
         static Record read(
             const uint8_t *buffer,
@@ -86,9 +87,8 @@ namespace sddb
          * @param size Size of the destination buffer in bytes.
          * @param k_width Width allocated for the key in bytes.
          * @param d_width Width allocated for the value in bytes.
+         * The CRC32 is calculated over the key and data bytes.
          *
-         * @throws std::out_of_range If the buffer is null or too small
-         *         to contain the record.
          * @throws std::invalid_argument If the active data type requires
          *         a different width than the specified data width.
          */

@@ -90,7 +90,7 @@ namespace sddb
      * The checksum is calculated over the first 14 bytes of the
      * serialized header, excluding the checksum field itself.
      */
-    struct SDDBHeader
+    struct Header
     {
         /**
          * @brief Expected magic number identifying an SDDB file.
@@ -211,7 +211,7 @@ namespace sddb
          * @param data Pointer to the serialized header buffer.
          * @param size Size of the supplied buffer, in bytes.
          *
-         * @return A populated and validated SDDBHeader instance.
+         * @return A populated and validated Header instance.
          *
          * @throws std::out_of_range If data is null or the buffer
          *                           is smaller than HEADER_SIZE.
@@ -225,7 +225,7 @@ namespace sddb
          * enumeration value. It does not validate whether the type
          * matches any external schema expectation.
          */
-        static SDDBHeader read(const uint8_t *data, size_t size);
+        static Header read(const uint8_t *data, size_t size);
 
         /**
          * @brief Serializes the header into a buffer.
@@ -268,12 +268,12 @@ namespace sddb
     };
 
     /**
-     * @brief Ensures SDDBHeader has standard layout.
+     * @brief Ensures Header has standard layout.
      *
-     * Guarantees that SDDBHeader satisfies the C++ standard-layout
+     * Guarantees that Header satisfies the C++ standard-layout
      * requirements, making its member layout suitable for the
      * intended serialization implementation.
      */
-    static_assert(std::is_standard_layout_v<SDDBHeader>);
+    static_assert(std::is_standard_layout_v<Header>);
 
 } // namespace sddb

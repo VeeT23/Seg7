@@ -6,7 +6,7 @@
 
 using namespace sddb;
 
-Checksum SDDBHeader::calculate_checksum() const
+Checksum Header::calculate_checksum() const
 {
     uint8_t buffer[HEADER_CHECKSUM_OFFSET]{};
 
@@ -25,23 +25,23 @@ Checksum SDDBHeader::calculate_checksum() const
     return crc.finalize();
 }
 
-void SDDBHeader::update_checksum()
+void Header::update_checksum()
 {
     header_checksum = calculate_checksum();
 }
 
-void SDDBHeader::write_with_checksum(uint8_t *data, size_t size)
+void Header::write_with_checksum(uint8_t *data, size_t size)
 {
     update_checksum();
     write(data, size);
 }
 
-SDDBHeader SDDBHeader::read(const uint8_t *data, size_t size)
+Header Header::read(const uint8_t *data, size_t size)
 {
     if (!data || size < HEADER_SIZE)
         throw std::out_of_range("read_header: buffer too small");
 
-    SDDBHeader header{};
+    Header header{};
 
     header.magic_number =
         serial::read_uint32(data + MAGIC_NUMBER_OFFSET, 4);
@@ -97,7 +97,7 @@ SDDBHeader SDDBHeader::read(const uint8_t *data, size_t size)
     return header;
 }
 
-void SDDBHeader::write(uint8_t *data, size_t size) const
+void Header::write(uint8_t *data, size_t size) const
 {
     if (!data || size < HEADER_SIZE)
         throw std::out_of_range("write_header: buffer too small");

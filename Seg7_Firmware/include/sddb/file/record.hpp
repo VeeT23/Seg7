@@ -8,7 +8,9 @@
 
 namespace sddb
 {
-    
+
+    using RecordKey = std::string;
+
     /**
      * @brief Represents the supported data types stored in a record.
      *
@@ -22,12 +24,12 @@ namespace sddb
 
     /**
      * @brief Gets the width of a datatype
-     * 
+     *
      * @param type The datatype
-     * 
+     *
      * @returns Width in bytes
      */
-    DataWidth get_width_from_type(const DataType type); 
+    DataWidth get_width_of_type(const DataType type);
 
     /**
      * @brief Represents a key-value record.
@@ -45,7 +47,7 @@ namespace sddb
         /**
          * @brief The key identifying the record.
          */
-        std::string key;
+        RecordKey key;
 
         /**
          * @brief The value associated with the record's key.
@@ -107,6 +109,25 @@ namespace sddb
             size_t size,
             KeyWidth k_width,
             DataWidth d_width) const;
+
+        /**
+         * @brief Checks whether the record is empty by checking if it has a key.
+         * 
+         * @returns True if empty.
+         */
+        bool is_empty() const;
+
+        /**
+         * @brief Gets the width of a record based on its size parameters.
+         *
+         * @param k_width The key width in bytes.
+         * @param d_width The data width in bytes.
+         *
+         * @returns Width in bytes.
+         */
+        static size_t get_width(
+            const KeyWidth k_width,
+            const DataWidth d_width);
     };
 
 } // namespace sddb

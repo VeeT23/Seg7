@@ -34,6 +34,8 @@ DataWidth sddb::get_width_of_type(const DataType type)
         return 4;
     case DataType::STRING:
         return 64;
+    default:
+        return 0;
     }
 }
 

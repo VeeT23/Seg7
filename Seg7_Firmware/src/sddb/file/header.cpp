@@ -30,12 +30,6 @@ void Header::update_checksum()
     header_checksum = calculate_checksum();
 }
 
-void Header::write_with_checksum(uint8_t *data, size_t size)
-{
-    update_checksum();
-    write(data, size);
-}
-
 Header Header::read(const uint8_t *data, size_t size)
 {
     if (!data || size < HEADER_SIZE)
@@ -102,6 +96,8 @@ void Header::write(uint8_t *data, size_t size) const
     if (!data || size < HEADER_SIZE)
         throw std::out_of_range("write_header: buffer too small");
 
+    calculate_checksum();
+    
     // Serialize header fields (little-endian).
     // Param order: uint8_t *data, size_t size, uint32_t value
     serial::write_uint32(

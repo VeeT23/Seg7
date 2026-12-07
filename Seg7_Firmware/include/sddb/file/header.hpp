@@ -42,7 +42,7 @@ namespace sddb
     /**
      * @brief Number of records stored in the database.
      */
-    using RecordIndex = uint32_t;
+    using RecordFileIndex = uint32_t;
 
     /**
      * @brief CRC32 checksum value.
@@ -94,7 +94,7 @@ namespace sddb
         /**
          * @brief Expected magic number identifying an SDDB file.
          */
-        static const MagicNumber MAGIC_NUMBER = 0xDEADC0DE;
+        static const MagicNumber MAGIC_NUMBER = 0x5344444A; // SDDB
 
         /**
          * @brief Current supported database format version.
@@ -166,7 +166,7 @@ namespace sddb
         /**
          * @brief Number of records stored in the database.
          */
-        RecordIndex number_of_records;
+        RecordFileIndex number_of_records;
 
         /**
          * @brief CRC32 checksum of the serialized header.
@@ -232,38 +232,13 @@ namespace sddb
          * Writes all header fields into the supplied buffer using
          * their predefined offsets and little-endian byte order.
          *
-         * The existing header_checksum value is written as-is.
-         * This method does not automatically recalculate the
-         * checksum.
-         *
          * @param data Pointer to the destination buffer.
          * @param size Size of the destination buffer, in bytes.
          *
          * @throws std::out_of_range If data is null or the buffer
          *                           is smaller than HEADER_SIZE.
-         *
-         * @note Call update_checksum() before this method if the
-         * header fields have been modified and the checksum needs
-         * to be recalculated. Alternatively, use write_with_checksum().
          */
         void write(uint8_t *data, size_t size) const;
-
-        /**
-         * @brief Recalculates the checksum and serializes the header.
-         *
-         * Updates header_checksum using update_checksum() before
-         * serializing the header into the supplied buffer.
-         *
-         * @param data Pointer to the destination buffer.
-         * @param size Size of the destination buffer, in bytes.
-         *
-         * @throws std::out_of_range If data is null or the buffer
-         *                           is smaller than HEADER_SIZE.
-         *
-         * @note This is the recommended method when writing a header
-         * whose fields may have been modified.
-         */
-        void write_with_checksum(uint8_t *data, size_t size);
     };
 
     /**

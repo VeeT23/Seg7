@@ -11,7 +11,6 @@ using namespace sddb;
 
 namespace
 {
-    constexpr size_t CHECKSUM_SIZE = sizeof(Checksum);
 
     Checksum calculate_checksum(
         const uint8_t *buffer,
@@ -23,42 +22,13 @@ namespace
     }
 }
 
-DataWidth sddb::get_width_of_type(const DataType type)
-{
-    switch (type)
-    {
-    case DataType::BOOL:
-        return 1;
-    case DataType::INT32:
-    case DataType::FLOAT:
-        return 4;
-    case DataType::STRING:
-        return 64;
-    default:
-        return 0;
-    }
-}
-
-size_t Record::get_width(
-    const KeyWidth k_width,
-    const DataWidth d_width)
-{
-    return k_width + d_width + CHECKSUM_SIZE;
-}
-
 Record Record::read(
     const uint8_t *buffer,
     size_t size,
-    DataType expected_type,
-    KeyWidth k_width,
-    DataWidth d_width)
+    RecordIdentity expected_identity)
 {
-    const size_t key_size = static_cast<size_t>(k_width);
-    const size_t data_size = static_cast<size_t>(d_width);
-
-    const size_t record_size = key_size + data_size;
+    const size_t record_size = expected_identity.key_size + expected_identity.data_size;
     const size_t total_size = record_size + CHECKSUM_SIZE;
-
 
     if (!buffer || size < total_size)
         throw std::out_of_range("read_record: buffer too small");
@@ -77,7 +47,7 @@ Record Record::read(
 
     if (empty)
         return Record{};
-    
+
     // Read stored checksum.
     const uint32_t stored_checksum =
         serial::read_uint32(buffer + record_size, CHECKSUM_SIZE);
@@ -90,47 +60,74 @@ Record Record::read(
         throw std::runtime_error("read_record: checksum mismatch");
 
     // Read key.
-    std::string key = serial::read_utf8(buffer, key_size);
+    std::string key = serial::read_utf8(buffer, expected_identity.key_size);
 
-    const uint8_t *value = buffer + key_size;
+    const uint8_t *value = buffer + expected_identity.key_size;
 
     RecordData result;
 
-    switch (expected_type)
+    switch (expected_identity.data_type)
     {
     case DataType::BOOL:
     {
-        if (data_size != 1)
-            throw std::invalid_argument("Invalid bool width");
-
-        result = serial::read_uint8(value, data_size) != 0;
+        result = serial::read_uint8(value, expected_identity.data_size) != 0;
         break;
     }
-
+    case DataType::INT8:
+    {
+        result = serial::read_int8(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::INT16:
+    {
+        result = serial::read_int16(value, expected_identity.data_size);
+        break;
+    }
     case DataType::INT32:
     {
-        if (data_size != 4)
-            throw std::invalid_argument("Invalid int32 width");
-
-        result = serial::read_int32(value, data_size);
+        result = serial::read_int32(value, expected_identity.data_size);
         break;
     }
-
-    case DataType::FLOAT:
+    case DataType::INT64:
     {
-        if (data_size != 4)
-            throw std::invalid_argument("Invalid float width");
-
-        result = serial::read_ieee754(value, data_size);
+        result = serial::read_int64(value, expected_identity.data_size);
         break;
     }
-
+    case DataType::UINT8:
+    {
+        result = serial::read_uint8(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::UINT16:
+    {
+        result = serial::read_uint16(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::UINT32:
+    {
+        result = serial::read_uint32(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::UINT64:
+    {
+        result = serial::read_uint64(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::FLOAT32:
+    {
+        result = serial::read_float32(value, expected_identity.data_size);
+        break;
+    }
+    case DataType::FLOAT64:
+    {
+        result = serial::read_float64(value, expected_identity.data_size);
+        break;
+    }
     case DataType::STRING:
     {
-        result = serial::read_utf8(value, data_size);
+        result = serial::read_utf8(value, expected_identity.data_size);
         break;
     }
-
     default:
         throw std::invalid_argument("Unsupported record data type");
     }
@@ -141,13 +138,10 @@ Record Record::read(
 void Record::write(
     uint8_t *buffer,
     size_t size,
-    KeyWidth k_width,
-    DataWidth d_width) const
+    RecordIdentity identity) const
 {
-    const size_t key_size = static_cast<size_t>(k_width);
-    const size_t data_size = static_cast<size_t>(d_width);
 
-    const size_t record_size = key_size + data_size;
+    const size_t record_size = identity.key_size + identity.data_size;
     const size_t total_size = record_size + CHECKSUM_SIZE;
 
     if (!buffer || size < total_size)
@@ -163,9 +157,9 @@ void Record::write(
     }
 
     // Write key.
-    serial::write_utf8(buffer, key_size, key);
+    serial::write_utf8(buffer, identity.key_size, key);
 
-    uint8_t *value = buffer + key_size;
+    uint8_t *value = buffer + identity.key_size;
 
     // Write value.
     std::visit(
@@ -175,34 +169,57 @@ void Record::write(
 
             if constexpr (std::is_same_v<T, bool>)
             {
-                if (data_size != 1)
-                    throw std::invalid_argument("Invalid bool width");
-
-                serial::write_uint8(value, data_size, item ? 1 : 0);
+                serial::write_uint8(value, identity.data_size, item ? 1 : 0);
+            }
+            else if constexpr (std::is_same_v<T, int8_t>)
+            {
+                serial::write_int8(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, int16_t>)
+            {
+                serial::write_int16(value, identity.data_size, item);
             }
             else if constexpr (std::is_same_v<T, int32_t>)
             {
-                if (data_size != 4)
-                    throw std::invalid_argument("Invalid int32 width");
-
-                serial::write_int32(value, data_size, item);
+                serial::write_int32(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, int64_t>)
+            {
+                serial::write_int64(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, uint8_t>)
+            {
+                serial::write_uint8(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, uint16_t>)
+            {
+                serial::write_uint16(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, uint32_t>)
+            {
+                serial::write_uint32(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, uint64_t>)
+            {
+                serial::write_uint64(value, identity.data_size, item);
             }
             else if constexpr (std::is_same_v<T, float>)
             {
-                if (data_size != 4)
-                    throw std::invalid_argument("Invalid float width");
-
-                serial::write_ieee754(value, data_size, item);
+                serial::write_float32(value, identity.data_size, item);
+            }
+            else if constexpr (std::is_same_v<T, double>)
+            {
+                serial::write_float64(value, identity.data_size, item);
             }
             else if constexpr (std::is_same_v<T, std::string>)
             {
-                serial::write_utf8(value, data_size, item);
+                serial::write_utf8(value, identity.data_size, item);
             }
         },
         data);
 
     // Calculate CRC32 over key and data.
-    const uint32_t checksum =
+    const Checksum checksum =
         calculate_checksum(buffer, record_size);
 
     // Append checksum.

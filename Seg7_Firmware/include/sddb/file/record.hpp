@@ -4,32 +4,49 @@
 #include <string>
 #include <variant>
 
-#include "header.hpp"
+#include "schema.hpp"
 
 namespace sddb
 {
+
+    struct RecordIdentity
+    {
+        RecordIdentity() = default;
+        RecordIdentity(SDDBConfig &cfg, DataType type) : data_type(type)
+        {
+            key_size = cfg.key_size;
+            data_size = cfg.get_size_of_type(type);
+        }
+
+        KeySize key_size;
+        DataSize data_size;
+        DataType data_type;
+
+        size_t get_size() const
+        {
+            return key_size + data_size + CHECKSUM_SIZE;
+        }
+    };
 
     using RecordKey = std::string;
 
     /**
      * @brief Represents the supported data types stored in a record.
-     *
-     * A record value can hold one of the following types:
-     * - bool
-     * - int32_t
-     * - float
-     * - std::string
      */
-    using RecordData = std::variant<bool, int32_t, float, std::string>;
+    using RecordData = std::variant<
+        bool,
+        int8_t,
+        int16_t,
+        int32_t,
+        int64_t,
+        uint8_t,
+        uint16_t,
+        uint32_t,
+        uint64_t,
+        float,
+        double,
+        std::string>;
 
-    /**
-     * @brief Gets the width of a datatype
-     *
-     * @param type The datatype
-     *
-     * @returns Width in bytes
-     */
-    DataWidth get_width_of_type(const DataType type);
 
     /**
      * @brief Represents a key-value record.
@@ -62,13 +79,9 @@ namespace sddb
          * Reads the key and value from the provided buffer using the
          * specified key and data widths. Validates the checksum.
          *
-         * The value type is determined by expected_type.
-         *
          * @param buffer Pointer to the buffer containing the serialized record.
          * @param size Size of the buffer in bytes.
-         * @param expected_type Expected data type of the record value.
-         * @param k_width Width of the serialized key in bytes.
-         * @param d_width Width of the serialized value in bytes.
+         * @param expected_identity Expected layout of the record.
          *
          * @return A Record containing the deserialized key and value.
          *
@@ -81,9 +94,7 @@ namespace sddb
         static Record read(
             const uint8_t *buffer,
             size_t size,
-            DataType expected_type,
-            KeyWidth k_width,
-            DataWidth d_width);
+            RecordIdentity expected_identity);
 
         /**
          * @brief Serializes the record into a byte buffer.
@@ -107,27 +118,15 @@ namespace sddb
         void write(
             uint8_t *buffer,
             size_t size,
-            KeyWidth k_width,
-            DataWidth d_width) const;
+            RecordIdentity identity) const;
 
         /**
          * @brief Checks whether the record is empty by checking if it has a key.
-         * 
+         *
          * @returns True if empty.
          */
         bool is_empty() const;
 
-        /**
-         * @brief Gets the width of a record based on its size parameters.
-         *
-         * @param k_width The key width in bytes.
-         * @param d_width The data width in bytes.
-         *
-         * @returns Width in bytes.
-         */
-        static size_t get_width(
-            const KeyWidth k_width,
-            const DataWidth d_width);
     };
 
 } // namespace sddb

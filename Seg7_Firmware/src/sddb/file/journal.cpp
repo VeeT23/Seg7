@@ -12,6 +12,13 @@ size_t Journal::get_journal_size(const RecordIdentity identity)
            CHECKSUM_SIZE;
 }
 
+size_t Journal::size() const
+{
+    return PAYLOAD_OFFSET +
+           identity.get_size() +
+           CHECKSUM_SIZE;
+}
+
 void Journal::set_state(const WriteState new_state)
 {
     state = new_state;

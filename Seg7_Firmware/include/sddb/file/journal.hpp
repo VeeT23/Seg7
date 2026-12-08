@@ -129,11 +129,23 @@ namespace sddb
         static size_t get_journal_size(const RecordIdentity identity);
 
         /**
+         * @brief Calculates the serialized size of a journal entry.
+         *
+         * The total size consists of the fixed-size journal header,
+         * the record identity-dependent payload, and the CRC32 checksum.
+         *
+         * @return Total serialized journal size in bytes.
+         */
+        size_t size() const;
+
+        /**
          * @brief Sets the current journal write state.
          *
          * @param new_state New operation state to store in the journal.
          */
         void set_state(const WriteState new_state);
+
+        WriteState get_state() const { return state; }
 
         /**
          * @brief Sets the record payload and its associated file index.
@@ -219,7 +231,7 @@ namespace sddb
          *
          * Set to IDLE when no operation is in progress.
          */
-        WriteState state;
+        WriteState state = WriteState::IDLE;
 
         /**
          * @brief Identity describing the record associated with the journal.

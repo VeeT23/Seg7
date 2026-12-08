@@ -9,6 +9,7 @@ namespace sddb
     public:
         void add_record(const RecordKey key, RecordFileIndex index_in_file);
         bool remove_record(const RecordKey key);
+        void decrement_indices_after(const RecordFileIndex index);
 
         bool has_record(const RecordKey key) const;
         RecordFileIndex get_index(const RecordKey key) const;

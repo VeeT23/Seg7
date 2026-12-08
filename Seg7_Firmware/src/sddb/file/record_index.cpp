@@ -39,6 +39,17 @@ bool RecordIndex::remove_record(const RecordKey key)
     return true;
 }
 
+void RecordIndex::decrement_indices_after(const RecordFileIndex index)
+{
+    for (RecordFileIndex& idx : indices)
+    {
+        if (idx > index)
+        {
+            idx--;
+        }
+    }
+}
+
 bool RecordIndex::has_record(const RecordKey key) const
 {
     auto it = std::lower_bound(keys.begin(), keys.end(), key);

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <type_traits>
+#include "schema.hpp"
 
 /**
  * @brief SD Database (SDDB) storage format.
@@ -14,55 +15,6 @@
  */
 namespace sddb
 {
-    /**
-     * @brief Database format identification number.
-     *
-     * Used to identify a file as a valid SDDB database.
-     */
-    using MagicNumber = uint32_t;
-
-    /**
-     * @brief Database format version number.
-     *
-     * Used to determine whether the database format is supported
-     * by the current implementation.
-     */
-    using VersionNumber = uint8_t;
-
-    /**
-     * @brief Width of a record key, in bytes.
-     */
-    using KeyWidth = uint16_t;
-
-    /**
-     * @brief Width of a record's data field, in bytes.
-     */
-    using DataWidth = uint16_t;
-
-    /**
-     * @brief Number of records stored in the database.
-     */
-    using RecordFileIndex = uint32_t;
-
-    /**
-     * @brief CRC32 checksum value.
-     *
-     * Used to verify the integrity of the database header.
-     */
-    using Checksum = uint32_t;
-
-    /**
-     * @brief All data types supported by the SDDB schema.
-     *
-     * Identifies the type of data stored in each database record.
-     */
-    enum class DataType : uint8_t
-    {
-        BOOL = 0,   ///< Boolean data.
-        INT32 = 1,    ///< Integer data.
-        FLOAT = 2,  ///< Floating-point data.
-        STRING = 3  ///< String data.
-    };
 
     /**
      * @brief Represents the header of an SDDB database.
@@ -89,8 +41,9 @@ namespace sddb
      * The checksum is calculated over the first 14 bytes of the
      * serialized header, excluding the checksum field itself.
      */
-    struct Header
+    class Header
     {
+    public:
         /**
          * @brief Expected magic number identifying an SDDB file.
          */
@@ -111,10 +64,10 @@ namespace sddb
         static const size_t DATA_TYPE_OFFSET = 5;
 
         /// @brief Byte offset of the key width field.
-        static const size_t KEY_WIDTH_OFFSET = 6;
+        static const size_t KEY_SIZE_OFFSET = 6;
 
         /// @brief Byte offset of the data width field.
-        static const size_t DATA_WIDTH_OFFSET = 8;
+        static const size_t DATA_SIZE_OFFSET = 8;
 
         /// @brief Byte offset of the record count field.
         static const size_t NUMBER_OF_RECORDS_OFFSET = 10;
@@ -154,27 +107,19 @@ namespace sddb
          *
          * Must be greater than zero.
          */
-        KeyWidth key_width;
+        KeySize key_size;
 
         /**
          * @brief Width of each record's data field, in bytes.
          *
          * Must be greater than zero.
          */
-        DataWidth data_width;
+        DataSize data_size;
 
         /**
          * @brief Number of records stored in the database.
          */
         RecordFileIndex number_of_records;
-
-        /**
-         * @brief CRC32 checksum of the serialized header.
-         *
-         * Calculated over all header fields preceding this field.
-         * Used to detect accidental corruption of header metadata.
-         */
-        Checksum header_checksum;
 
         /**
          * @brief Calculates the CRC32 checksum of the header.
@@ -183,20 +128,9 @@ namespace sddb
          * into a temporary buffer using little-endian byte order
          * and calculates their CRC32 checksum.
          *
-         * The current value of header_checksum is not included
-         * in the calculation.
-         *
          * @return Calculated CRC32 checksum.
          */
         Checksum calculate_checksum() const;
-
-        /**
-         * @brief Recalculates and updates the header checksum.
-         *
-         * Assigns the result of calculate_checksum() to
-         * header_checksum.
-         */
-        void update_checksum();
 
         /**
          * @brief Reads and validates an SDDB header from a buffer.
@@ -231,6 +165,8 @@ namespace sddb
          *
          * Writes all header fields into the supplied buffer using
          * their predefined offsets and little-endian byte order.
+         * 
+         * Updates the checksum.
          *
          * @param data Pointer to the destination buffer.
          * @param size Size of the destination buffer, in bytes.
@@ -240,14 +176,5 @@ namespace sddb
          */
         void write(uint8_t *data, size_t size) const;
     };
-
-    /**
-     * @brief Ensures Header has standard layout.
-     *
-     * Guarantees that Header satisfies the C++ standard-layout
-     * requirements, making its member layout suitable for the
-     * intended serialization implementation.
-     */
-    static_assert(std::is_standard_layout_v<Header>);
 
 } // namespace sddb

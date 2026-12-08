@@ -14,8 +14,8 @@ Checksum Header::calculate_checksum() const
     serial::write_uint8(buffer + VERSION_OFFSET, version, 1);
     serial::write_uint8(buffer + DATA_TYPE_OFFSET,
                         static_cast<uint8_t>(data_type), 1);
-    serial::write_uint16(buffer + KEY_WIDTH_OFFSET, key_width, 2);
-    serial::write_uint16(buffer + DATA_WIDTH_OFFSET, data_width, 2);
+    serial::write_uint16(buffer + KEY_SIZE_OFFSET, key_size, 2);
+    serial::write_uint16(buffer + DATA_SIZE_OFFSET, data_size, 2);
     serial::write_uint32(buffer + NUMBER_OF_RECORDS_OFFSET,
                          number_of_records, 4);
 
@@ -23,11 +23,6 @@ Checksum Header::calculate_checksum() const
     crc.update(buffer, sizeof(buffer));
 
     return crc.finalize();
-}
-
-void Header::update_checksum()
-{
-    header_checksum = calculate_checksum();
 }
 
 Header Header::read(const uint8_t *data, size_t size)
@@ -61,22 +56,22 @@ Header Header::read(const uint8_t *data, size_t size)
 
     header.data_type = static_cast<DataType>(raw_data_type);
 
-    header.key_width =
-        serial::read_uint16(data + KEY_WIDTH_OFFSET, 2);
+    header.key_size =
+        serial::read_uint16(data + KEY_SIZE_OFFSET, 2);
 
-    if (header.key_width == 0)
+    if (header.key_size == 0)
         throw std::runtime_error("read_header: invalid key width");
 
-    header.data_width =
-        serial::read_uint16(data + DATA_WIDTH_OFFSET, 2);
+    header.data_size =
+        serial::read_uint16(data + DATA_SIZE_OFFSET, 2);
 
-    if (header.data_width == 0)
+    if (header.data_size == 0)
         throw std::runtime_error("read_header: invalid data width");
 
     header.number_of_records =
         serial::read_uint32(data + NUMBER_OF_RECORDS_OFFSET, 4);
 
-    header.header_checksum =
+    Checksum header_checksum =
         serial::read_uint32(data + HEADER_CHECKSUM_OFFSET, 4);
 
     // Calculate checksum over the header contents preceding the checksum.
@@ -85,7 +80,7 @@ Header Header::read(const uint8_t *data, size_t size)
 
     const Checksum calculated_checksum = crc.finalize();
 
-    if (calculated_checksum != header.header_checksum)
+    if (calculated_checksum != header_checksum)
         throw std::runtime_error("read_header: checksum mismatch");
 
     return header;
@@ -96,7 +91,7 @@ void Header::write(uint8_t *data, size_t size) const
     if (!data || size < HEADER_SIZE)
         throw std::out_of_range("write_header: buffer too small");
 
-    calculate_checksum();
+    Checksum checksum = calculate_checksum();
     
     // Serialize header fields (little-endian).
     // Param order: uint8_t *data, size_t size, uint32_t value
@@ -116,14 +111,14 @@ void Header::write(uint8_t *data, size_t size) const
         static_cast<uint8_t>(data_type));
 
     serial::write_uint16(
-        const_cast<uint8_t *>(data) + KEY_WIDTH_OFFSET,
+        const_cast<uint8_t *>(data) + KEY_SIZE_OFFSET,
         2,
-        key_width);
+        key_size);
 
     serial::write_uint16(
-        const_cast<uint8_t *>(data) + DATA_WIDTH_OFFSET,
+        const_cast<uint8_t *>(data) + DATA_SIZE_OFFSET,
         2,
-        data_width);
+        data_size);
 
     serial::write_uint32(
         const_cast<uint8_t *>(data) + NUMBER_OF_RECORDS_OFFSET,
@@ -133,5 +128,5 @@ void Header::write(uint8_t *data, size_t size) const
     serial::write_uint32(
         const_cast<uint8_t *>(data) + HEADER_CHECKSUM_OFFSET,
         4,
-        header_checksum);
+        checksum);
 }

@@ -61,6 +61,11 @@ namespace sddb
      */
     struct Record
     {
+
+        Record() = default;
+
+        Record(RecordKey key, DataType type);
+
         /**
          * @brief The key identifying the record.
          */

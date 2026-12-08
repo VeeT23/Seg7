@@ -22,6 +22,62 @@ namespace
     }
 }
 
+Record::Record(RecordKey key, DataType type)
+{
+    this->key = key;
+
+    switch (type)
+    {
+        case DataType::BOOL:
+            data.emplace<bool>(false);
+            break;
+
+        case DataType::INT8:
+            data.emplace<int8_t>(0);
+            break;
+
+        case DataType::INT16:
+            data.emplace<int16_t>(0);
+            break;
+
+        case DataType::INT32:
+            data.emplace<int32_t>(0);
+            break;
+
+        case DataType::INT64:
+            data.emplace<int64_t>(0);
+            break;
+
+        case DataType::UINT8:
+            data.emplace<uint8_t>(0);
+            break;
+
+        case DataType::UINT16:
+            data.emplace<uint16_t>(0);
+            break;
+
+        case DataType::UINT32:
+            data.emplace<uint32_t>(0);
+            break;
+
+        case DataType::UINT64:
+            data.emplace<uint64_t>(0);
+            break;
+
+        case DataType::FLOAT32:
+            data.emplace<float>(0.0f);
+            break;
+
+        case DataType::FLOAT64:
+            data.emplace<double>(0.0);
+            break;
+
+        case DataType::STRING:
+            data.emplace<std::string>("");
+            break;
+    }
+}
+
 Record Record::read(
     const uint8_t *buffer,
     size_t size,

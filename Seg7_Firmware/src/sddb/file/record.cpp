@@ -188,7 +188,7 @@ Record Record::read(
         throw std::invalid_argument("Unsupported record data type");
     }
 
-    return Record{std::move(key), std::move(result)};
+    return Record(key, result);
 }
 
 void Record::write(

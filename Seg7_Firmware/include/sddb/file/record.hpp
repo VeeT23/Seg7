@@ -63,7 +63,7 @@ namespace sddb
     {
 
         Record() = default;
-
+        Record(RecordKey key, RecordData data) : key(key), data(data) {}
         Record(RecordKey key, DataType type);
 
         /**
